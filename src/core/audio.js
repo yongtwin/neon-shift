@@ -185,5 +185,18 @@ export const SFX = (() => {
     voice('square', note, t, STEP * 0.8, intro ? 0.02 + 0.02 * build : 0.035, M.lp);
   }
 
+  /* Audio lives and dies with the visible tab: suspend when hidden/closed, resume when shown again. */
+  let suspendedByUs = false;
+  function syncToVisibility() {
+    if (!ctx) return;
+    try {
+      if (document.hidden) { if (ctx.state === 'running') { suspendedByUs = true; ctx.suspend(); } }
+      else if (suspendedByUs) { suspendedByUs = false; ctx.resume(); if (music) music.next = ctx.currentTime + 0.05; }
+    } catch { /* ignore */ }
+  }
+  document.addEventListener('visibilitychange', syncToVisibility);
+  window.addEventListener('pagehide', () => { try { if (ctx && ctx.state === 'running') { suspendedByUs = true; ctx.suspend(); } } catch { /* ignore */ } });
+  window.addEventListener('pageshow', syncToVisibility);
+
   return { init, play, duck, toggleMute, startMusic, stopMusic, toggleMusic, get muted() { return muted; }, get musicOn() { return !music || music.on; }, get lastDuck() { return lastDuck; } };
 })();
